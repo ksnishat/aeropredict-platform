@@ -62,6 +62,15 @@ EXCLUDE = {
     "roboflow", "albumentations", "opencv-python",
     # Spark / notebooks
     "pyspark", "pyarrow",
+    # Airflow providers. The DAGs run in the Airflow image, not the API image;
+    # the API never imports airflow. These were declared in pyproject.toml, so
+    # the "every declared dependency that is not excluded" rule pulled them in
+    # and the serve image shipped ~430 MB of pyarrow, kubernetes, scipy and
+    # sympy they transitively require. The Dockerfile comment already claimed
+    # "no Airflow", so the image contradicted its own documentation.
+    "apache-airflow", "apache-airflow-providers-amazon",
+    "apache-airflow-providers-apache-spark", "apache-airflow-providers-common-sql",
+    "apache-airflow-providers-http", "apache-airflow-providers-postgres",
 }
 
 # Distribution name -> import name, where they differ.

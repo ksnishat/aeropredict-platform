@@ -6,11 +6,10 @@
 # here will fail at container start rather than at review time.
 
 --extra-index-url https://download.pytorch.org/whl/cpu
-apache-airflow-providers-amazon==9.37.0
-apache-airflow-providers-apache-spark==6.3.2
 chromadb==1.5.9
 fastapi==0.162.0
 httpx==0.28.1
+kafka-python-ng==2.2.3
 langchain-chroma==1.1.0
 langchain-community==0.3.31
 langchain-core==1.7.6
@@ -26,6 +25,7 @@ pydantic-settings==2.15.0
 pypdf==7.0.0
 python-json-logger==4.2.0
 python-multipart==0.0.32
+redis==8.1.0
 requests==2.34.2
 scikit-learn==1.7.2
 sentence-transformers==5.7.0
