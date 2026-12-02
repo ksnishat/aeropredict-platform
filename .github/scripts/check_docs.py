@@ -20,6 +20,10 @@ from pathlib import Path
 # Values that were once published and are now wrong. Keep the explanation
 # specific — it is what the failure message shows.
 STALE = [
+    (r"\b13\.58\b|\b12\.43%",
+     "AeroPredict RMSE 13.58 / MAPE 12.43% came from an earlier training run. "
+     "The committed weights score 14.27 / 13.04% on every window, and the "
+     "C-MAPSS benchmark (last cycle per engine) gives RMSE 14.87."),
     (r"\b869\.51\b",
      "Rossmann MAE 869.51 came from a random train/test split that leaked. "
      "The time-based split gives 876.27."),
@@ -29,7 +33,7 @@ STALE = [
     (r"\b844,392\b",
      "Rossmann has 844,338 rows, not 844,392."),
     (r"\b53\.70\b",
-     "AeroPredict MAE 53.70 is the pre-fix value. The model now scores 9.51. "
+     "AeroPredict MAE 53.70 is the pre-fix value. The committed model scores 9.77. "
      "It is fine to mention 53.70 as the 'before' number, but not as current."),
     # Unit-test counts are no longer listed here: they drifted repeatedly and a
     # blocklist cannot keep up with a number that changes whenever a test is
@@ -43,6 +47,7 @@ STALE = [
 
 # Phrases that mark a line as deliberate history rather than a current claim.
 EXEMPT_PHRASES = [
+    "first reported",
     "was 53.70",
     "earlier 869.51",
     "before three",

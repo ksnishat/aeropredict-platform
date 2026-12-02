@@ -2,7 +2,11 @@
 Model evaluation script for AeroPredict.
 
 Evaluates the trained LSTM model on test data and generates:
-- RUL prediction metrics (MAE, RMSE, MAPE)
+- RUL prediction metrics (MAE, RMSE, MAPE) over every sliding window
+- The standard C-MAPSS benchmark: one prediction per engine at its last
+  observed cycle, scored with RMSE and the NASA scoring function. Published
+  FD001 results use this protocol, so compare against these numbers, not the
+  all-window ones.
 - Prediction vs actual scatter plot
 - Training/validation loss curves
 - Residual analysis
@@ -20,10 +24,70 @@ matplotlib.use("Agg")
 
 import joblib
 import matplotlib.pyplot as plt
+import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from data_preprocessing import load_and_clean_data
+from data_preprocessing import (
+    RAW_COLUMNS,
+    SENSOR_COLUMNS,
+    load_and_clean_data,
+    preprocess_for_inference,
+)
+
+
+def nasa_score(predictions: np.ndarray, actuals: np.ndarray) -> float:
+    """C-MAPSS scoring function: late predictions cost more than early ones."""
+    d = np.asarray(predictions, dtype=float) - np.asarray(actuals, dtype=float)
+    return float(np.sum(np.where(d < 0, np.exp(-d / 13.0) - 1, np.exp(d / 10.0) - 1)))
+
+
+def last_cycle_benchmark(
+    model,
+    test_data_path: str,
+    rul_file: str,
+    scaler,
+    device=None,
+    window_size: int = 50,
+    rul_cap: float = 125,
+) -> dict:
+    """Score one prediction per engine, made at its last observed cycle.
+
+    This is the protocol published C-MAPSS results use. Each engine's input is
+    built with ``preprocess_for_inference``, the same transform the API applies
+    to an upload, so engines shorter than the window are padded exactly as in
+    serving instead of being dropped. The sliding-window metrics in
+    ``evaluate_model`` skip those engines and never score the final window.
+
+    Returns RMSE/MAE against the true RUL capped at ``rul_cap`` (the convention
+    for models trained on a capped target) and uncapped, plus the NASA score.
+    """
+    device = device or torch.device("cpu")
+    df = pd.read_csv(test_data_path, sep=r"\s+", header=None, names=RAW_COLUMNS)
+    truth = pd.read_csv(rul_file, sep=r"\s+", header=None).iloc[:, 0].to_numpy(dtype=float)
+
+    predictions, padded = [], 0
+    for _, engine in df.groupby("id", sort=True):
+        engine = engine.sort_values("cycle")
+        padded += len(engine) < window_size
+        x = preprocess_for_inference(engine[SENSOR_COLUMNS], scaler, window_size).to(device)
+        with torch.no_grad():
+            predictions.append(float(model(x).cpu().numpy().ravel()[0]))
+    predictions = np.array(predictions)
+    if len(predictions) != len(truth):
+        raise ValueError(
+            f"{rul_file} has {len(truth)} RUL values for {len(predictions)} engines"
+        )
+
+    capped = np.minimum(truth, rul_cap)
+    return {
+        "n_engines": len(predictions),
+        "n_padded": int(padded),
+        "rmse": float(np.sqrt(np.mean((predictions - capped) ** 2))),
+        "mae": float(np.mean(np.abs(predictions - capped))),
+        "nasa_score": nasa_score(predictions, capped),
+        "rmse_uncapped": float(np.sqrt(np.mean((predictions - truth) ** 2))),
+    }
 
 
 def evaluate_model(
@@ -75,10 +139,20 @@ def evaluate_model(
     rmse = np.sqrt(mean_squared_error(actuals, predictions))
     mape = np.mean(np.abs((actuals - predictions) / np.maximum(actuals, 1))) * 100
 
-    print("Test Metrics:")
+    print("Test Metrics (every sliding window):")
     print(f"  MAE:  {mae:.2f} cycles")
     print(f"  RMSE: {rmse:.2f} cycles")
     print(f"  MAPE: {mape:.2f}%")
+
+    benchmark = None
+    if scaler is not None:
+        benchmark = last_cycle_benchmark(model, test_data_path, rul_file, scaler, device)
+        print(f"C-MAPSS benchmark (last cycle of {benchmark['n_engines']} engines, "
+              f"{benchmark['n_padded']} padded):")
+        print(f"  RMSE: {benchmark['rmse']:.2f} cycles (true RUL capped at 125; "
+              f"{benchmark['rmse_uncapped']:.2f} uncapped)")
+        print(f"  MAE:  {benchmark['mae']:.2f} cycles")
+        print(f"  NASA score: {benchmark['nasa_score']:.0f}")
 
     # 5. Log to MLflow
     mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://mlflow:5000"))
@@ -88,6 +162,13 @@ def evaluate_model(
             "test_rmse": rmse,
             "test_mape": mape,
         })
+        if benchmark is not None:
+            mlflow.log_metrics({
+                "benchmark_rmse": benchmark["rmse"],
+                "benchmark_mae": benchmark["mae"],
+                "benchmark_nasa_score": benchmark["nasa_score"],
+                "benchmark_rmse_uncapped": benchmark["rmse_uncapped"],
+            })
 
         # 6. Generate Plots
         # Prediction vs Actual
@@ -130,7 +211,7 @@ def evaluate_model(
         mlflow.log_artifact(plot_path)
 
     print(f"\nPlots saved to {output_dir}/")
-    return {"mae": mae, "rmse": rmse, "mape": mape}
+    return {"mae": mae, "rmse": rmse, "mape": mape, "benchmark": benchmark}
 
 
 if __name__ == "__main__":

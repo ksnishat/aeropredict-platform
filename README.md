@@ -23,7 +23,7 @@ The system is built on the NASA C-MAPSS dataset and orchestrates the entire life
 
 ---
 
-**At a glance** — MAE **9.51** cycles on the full FD001 test set · 256 unit tests · 16 CI jobs · LSTM + ChromaDB RAG + local LLM
+**At a glance** — C-MAPSS FD001 benchmark RMSE **14.87** cycles (100 engines) · all-window MAE **9.77** · 260 unit tests · 16 CI jobs · LSTM + ChromaDB RAG + local LLM
 
 ### What it does
 
@@ -108,12 +108,24 @@ NVIDIA RTX 3050 Ti (4 GB). Follow [Quickstart](#quickstart) to reproduce them.
 | Loss | Asymmetric MSE (`late_penalty=5.0`) | Penalises late (under-estimated) RUL more |
 | RUL target | `min(RUL, 125)` | Piecewise-linear cap (see below) |
 | Best validation loss | ~280 | 60 epochs, early stopping |
-| **Test MAE** | **9.51 cycles** | Full FD001 test set, 8,162 windows |
-| **Test RMSE** | **13.58 cycles** | Full FD001 test set |
-| Test MAPE | 12.43% | Full FD001 test set |
+| **Benchmark RMSE** | **14.87 cycles** | One prediction per engine at its last cycle, all 100 engines; true RUL capped at 125 (15.62 uncapped) |
+| Benchmark MAE | 11.02 cycles | Same protocol |
+| NASA score | 462 | Same protocol; late predictions penalised more |
+| Test MAE (all windows) | 9.77 cycles | Every sliding window, 8,162 windows |
+| Test RMSE (all windows) | 14.27 cycles | Same windows |
+| Test MAPE (all windows) | 13.04% | Same windows |
 
-These are in line with published C-MAPSS FD001 results (single-model MAE is
-typically 10–16 cycles). Evaluate them yourself:
+**Compare the benchmark rows with published work.** Published FD001 results
+score one prediction per engine at its last observed cycle, which is what the
+benchmark rows do. The all-window numbers average over every 50-cycle window,
+skip the 7 test engines shorter than 50 cycles, and never score an engine's
+final window, so they are not comparable with papers. Single-LSTM papers report
+FD001 RMSE of roughly 13–16; this model's 14.87 sits in that range.
+
+The committed weights (`models/lstm_best.pt`, tracked since 12 Nov 2026) come
+from a later training run than the earlier one that
+first reported MAE 9.51 / RMSE 13.58.
+All numbers above were measured on the committed file. Evaluate them yourself:
 
 ```bash
 python -c "
@@ -146,10 +158,11 @@ the model out-of-distribution inputs. Training now persists the fitted scaler
 (`models/scaler.joblib`) and serving reuses it via a shared
 `preprocess_for_inference()` helper.
 
-Fixing all three took test MAE from **53.70 → 9.51 cycles (5.6×)**.
+Fixing all three took test MAE from **53.70 → 9.51 cycles (5.6×)** for the model at
+the time. The committed weights, from a later run, score 9.77 on the same windows.
 The LSTM is a single model with no ensembling or uncertainty quantification.
-Published state-of-the-art FD001 results reach MAE ≈ 8–10 cycles using
-ensembles or attention architectures, so there is still headroom. The next
+The strongest published FD001 results reach a benchmark RMSE of roughly 11–12
+cycles using CNN, attention or ensemble architectures, so there is still headroom. The next
 tracked step is replacing the LSTM with a temporal-convolution or small
 Transformer encoder. This is documented rather than hidden so the metrics above
 are not overstated.
@@ -258,7 +271,7 @@ systems are *production-shaped*, not production-grade.
 
 | | |
 |---|---|
-| Unit tests | **256** (8 integration tests run against the live stack) |
+| Unit tests | **260** (8 integration tests run against the live stack) |
 | CI jobs | **12**: 3.10 + 3.11 matrix, ruff, mypy, Bandit, pip-audit, Trivy SARIF, Terraform validate, Docker build-and-serve, RAG eval, README-count check |
 
 ## Roadmap
