@@ -52,6 +52,7 @@ dependencies = [
     { name = "apache-airflow-providers-apache-spark", version = "6.3.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "apache-airflow-providers-apache-spark", version = "6.3.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "bentoml" },
+    { name = "captum" },
     { name = "chromadb" },
     { name = "fastapi" },
     { name = "flask" },
@@ -116,6 +117,7 @@ requires-dist = [
     { name = "apache-airflow-providers-amazon" },
     { name = "apache-airflow-providers-apache-spark" },
     { name = "bentoml", specifier = ">=1.2.0" },
+    { name = "captum" },
     { name = "chromadb", specifier = ">=0.5.0" },
     { name = "fastapi", specifier = ">=0.109.0" },
     { name = "flask" },
@@ -1765,7 +1767,7 @@ name = "build"
 version = "1.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "os_name == 'nt' and sys_platform != 'darwin'" },
+    { name = "colorama", marker = "os_name == 'nt'" },
     { name = "importlib-metadata", version = "9.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10.2'" },
     { name = "packaging" },
     { name = "pyproject-hooks" },
@@ -1802,6 +1804,28 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/01/6b/62983d663ea924c5e7cfd0657e4bf5939e1a2cc1ba1b60314afb1883c312/cadwyn-8.2.0.tar.gz", hash = "sha256:0da42877e9165690163c369f80f902182394427f07bd1cfa17a4a4afe662cbad", size = 980180, upload-time = "2026-11-01T15:35:33.725Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/31/c049d01477c20963d37880c9cfd5e9c7f9812f0c8af3068035cf8b9949e0/cadwyn-8.2.0-py3-none-any.whl", hash = "sha256:c5cf734c9f0524ad4f9e7618389a7c18fa4c7373c753c291c77cab4ef00b16ad", size = 135749, upload-time = "2026-11-01T15:35:35.218Z" },
+]
+
+[[package]]
+name = "captum"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "numpy", version = "2.2.6", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version < '3.11'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version == '3.11.*'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version >= '3.12'" },
+    { name = "packaging" },
+    { name = "torch", version = "2.14.1", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version < '3.11' and sys_platform == 'darwin'" },
+    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version < '3.11' and sys_platform != 'darwin'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version >= '3.11' and sys_platform == 'darwin'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version >= '3.11' and sys_platform != 'darwin'" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f7/9e/f31758e20c3d2b42b05420936b75f663e7aeae9ba63b84aee5cad1b044a3/captum-0.9.0.tar.gz", hash = "sha256:e4868e22b68224f1a5355d2b7966803c021cf9fe5d893f51f587b4002a666b54", size = 363381, upload-time = "2026-04-17T06:11:39.577Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/01/75/c99571fee171bb9d34d3e1df5fdb16d57e2c4c15339eb220e6e6e4539f1c/captum-0.9.0-py3-none-any.whl", hash = "sha256:cda38e1d42c37591d71560bb2f5813ac4cae8d8543afac45279c7efd5945997e", size = 455196, upload-time = "2026-04-17T06:11:38.229Z" },
 ]
 
 [[package]]
