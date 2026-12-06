@@ -52,6 +52,9 @@ EXCLUDE = {
     # Training / experimentation only
     "pytorch-lightning", "torchmetrics", "lightning-utilities",
     "mlflow", "alembic", "sqlalchemy", "kubernetes", "docker",
+    # Explainability / attribution (src/explain_model.py only; the API never
+    # imports captum, so it must not bloat the serve image).
+    "captum",
     "zenml", "dvc", "dvc-data", "dvc-objects", "dvc-render", "dvc-studio-client",
     "jupyter-core", "ipython", "ipykernel", "notebook", "nbformat",
     "matplotlib", "seaborn", "scipy",
