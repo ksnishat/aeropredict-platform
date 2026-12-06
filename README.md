@@ -23,7 +23,7 @@ The system is built on the NASA C-MAPSS dataset and orchestrates the entire life
 
 ---
 
-**At a glance** — C-MAPSS FD001 benchmark RMSE **14.87** cycles (100 engines) · all-window MAE **9.77** · 260 unit tests · 16 CI jobs · LSTM + ChromaDB RAG + local LLM
+**At a glance** — C-MAPSS FD001 benchmark RMSE **14.87** cycles (100 engines) · all-window MAE **9.77** · 263 unit tests · 16 CI jobs · LSTM + ChromaDB RAG + local LLM
 
 ### What it does
 
@@ -167,6 +167,28 @@ tracked step is replacing the LSTM with a temporal-convolution or small
 Transformer encoder. This is documented rather than hidden so the metrics above
 are not overstated.
 
+### Explainability — which sensors drive RUL
+
+The LSTM is not a black box. `src/explain_model.py` runs **Captum Integrated
+Gradients** over a sample of training windows to attribute the RUL prediction
+back to the 21 sensor channels, with Saliency and GradientShap as cross-checks.
+Attribution is computed in scaled space and summed over the 50-cycle time axis.
+
+```bash
+python src/explain_model.py --n-windows 512
+# -> docs/attribution/sensor_attribution.md + .csv
+```
+
+Top sensors (IG share, stable across 128–512 windows and across all three
+methods): **s11 (10.3%)**, **s4 (9.7%)**, **s15 (8.9%)**, **s12 (8.8%)**,
+**s2 (7.7%)**, **s7 (7.6%)**. The six sensors at **0.00%** (s1, s5, s10, s16,
+s18, s19) are exactly the channels that are constant in FD001 — a built-in
+sanity check that the attributor does not invent importance for dead inputs,
+locked in by `tests/test_explain_model.py`. In C-MAPSS terms the high-attribution
+channels are the turbine/combustor temperature and pressure sensors
+(s2, s4, s11, s15) plus the bypass-ratio and fan-speed channels, which is
+consistent with the physics of turbofan degradation.
+
 ### RAG, measured
 
 The maintenance report is retrieved from a ChromaDB index over a turbofan
@@ -271,7 +293,7 @@ systems are *production-shaped*, not production-grade.
 
 | | |
 |---|---|
-| Unit tests | **260** (8 integration tests run against the live stack) |
+| Unit tests | **263** (8 integration tests run against the live stack) |
 | CI jobs | **12**: 3.10 + 3.11 matrix, ruff, mypy, Bandit, pip-audit, Trivy SARIF, Terraform validate, Docker build-and-serve, RAG eval, README-count check |
 
 ## Roadmap

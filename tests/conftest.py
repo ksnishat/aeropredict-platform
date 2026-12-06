@@ -14,6 +14,7 @@ _OPTIONAL = {
     "bentoml": "tests/test_rul_service.py",
     "pythonjsonlogger": "tests/test_pipeline_scripts.py",
     "pytorch_lightning": "tests/test_train_lightning.py",
+    "captum": "tests/test_explain_model.py",
 }
 
 
