@@ -175,19 +175,25 @@ back to the 21 sensor channels, with Saliency and GradientShap as cross-checks.
 Attribution is computed in scaled space and summed over the 50-cycle time axis.
 
 ```bash
-python src/explain_model.py --n-windows 512
+python src/explain_model.py --n-windows 512 --device cpu
 # -> docs/attribution/sensor_attribution.md + .csv
 ```
 
 Top sensors (IG share, stable across 128–512 windows and across all three
-methods): **s11 (10.3%)**, **s4 (9.7%)**, **s15 (8.9%)**, **s12 (8.8%)**,
-**s2 (7.7%)**, **s7 (7.6%)**. The six sensors at **0.00%** (s1, s5, s10, s16,
+methods): **s11 (10.3%)**, **s4 (9.8%)**, **s15 (8.9%)**, **s12 (8.7%)**,
+**s2 (7.7%)**, **s7 (7.5%)**. The six sensors at **0.00%** (s1, s5, s10, s16,
 s18, s19) are exactly the channels that are constant in FD001 — a built-in
 sanity check that the attributor does not invent importance for dead inputs,
-locked in by `tests/test_explain_model.py`. In C-MAPSS terms the high-attribution
-channels are the turbine/combustor temperature and pressure sensors
-(s2, s4, s11, s15) plus the bypass-ratio and fan-speed channels, which is
-consistent with the physics of turbofan degradation.
+locked in by `tests/test_explain_model.py`.
+
+Using the canonical C-MAPSS sensor meanings (Saxena, Goebel, Simon & Eklund
+2008, Table 2), the top channels are **s11 = Ps30** (HPC-outlet static pressure),
+**s4 = T50** (LPT-outlet total temperature), **s15 = BPR** (bypass ratio),
+**s12 = phi** (fuel flow / Ps30), **s2 = T24** (LPC-outlet total temperature),
+and **s7 = P30** (HPC-outlet total pressure). These are the pressure, temperature
+and bypass-ratio channels expected to move as an HPT/HPC degrades — consistent
+with FD001's single (sea-level) operating condition and HPC fault mode. Sensor
+names are recorded alongside the scores in `docs/attribution/`.
 
 ### RAG, measured
 

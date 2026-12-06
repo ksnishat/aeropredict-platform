@@ -36,6 +36,35 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from data_preprocessing import SENSOR_COLUMNS, load_and_clean_data
 from train_model import AirglowLSTM, _default_data_path
 
+# Canonical C-MAPSS sensor meanings, Saxena, Goebel, Simon & Eklund (2008),
+# "Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation",
+# PHM08 Table 2. The mapping is positional: sensor k = k-th row of Table 2,
+# which is the order the C-MAPSS files use for columns 6-26. Only the symbols
+# and short descriptions are kept here; the paper is the source of truth.
+SENSOR_NAMES = {
+    "s1": "T2 — fan inlet total temp",
+    "s2": "T24 — LPC outlet total temp",
+    "s3": "T30 — HPC outlet total temp",
+    "s4": "T50 — LPT outlet total temp",
+    "s5": "P2 — fan inlet pressure",
+    "s6": "P15 — bypass-duct total pressure",
+    "s7": "P30 — HPC outlet total pressure",
+    "s8": "Nf — physical fan speed",
+    "s9": "Nc — physical core speed",
+    "s10": "epr — engine pressure ratio (P50/P2)",
+    "s11": "Ps30 — HPC outlet static pressure",
+    "s12": "phi — fuel flow / Ps30",
+    "s13": "NRf — corrected fan speed",
+    "s14": "NRc — corrected core speed",
+    "s15": "BPR — bypass ratio",
+    "s16": "farB — burner fuel-air ratio",
+    "s17": "htBleed — bleed enthalpy",
+    "s18": "Nf_dmd — demanded fan speed",
+    "s19": "PCNfR_dmd — demanded corrected fan speed",
+    "s20": "W31 — HPT coolant bleed",
+    "s21": "W32 — LPT coolant bleed",
+}
+
 
 def _load_model(model_dir: str, device: torch.device) -> AirglowLSTM:
     """Rebuild the eager AirglowLSTM and load the TorchScript weights.
@@ -79,9 +108,16 @@ def main():
     parser.add_argument("--window-size", type=int, default=50)
     parser.add_argument("--rul-cap", type=int, default=125)
     parser.add_argument("--out", default="docs/attribution", help="Output directory for the report.")
+    parser.add_argument(
+        "--device",
+        default="cuda" if torch.cuda.is_available() else "cpu",
+        help="Torch device for attribution. Use 'cpu' on a small GPU: the native "
+        "LSTM backward pass (cuDNN disabled) is memory-heavy and 512 windows can "
+        "exceed 4 GB. Results are the same within float tolerance.",
+    )
     args = parser.parse_args()
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(args.device)
     print(f"Device: {device}")
 
     # cuDNN's fused RNN cannot run a backward pass in eval mode, which every
@@ -141,11 +177,11 @@ def main():
         fh.write("- Baseline: zero window (all sensors at scaled minimum)\n")
         fh.write(f"- IG convergence delta (mean abs): `{delta.abs().mean().item():.6f}`\n\n")
         fh.write("## Top sensors driving RUL\n\n")
-        fh.write("| Rank | Sensor | IG share | Saliency | GradientShap |\n")
-        fh.write("|-----:|--------|---------:|---------:|-------------:|\n")
+        fh.write("| Rank | Sensor | Meaning (Saxena 2008, Table 2) | IG share | Saliency | GradientShap |\n")
+        fh.write("|-----:|--------|--------------------------------|---------:|---------:|-------------:|\n")
         for rank, i in enumerate(order, 1):
-            fh.write(f"| {rank} | {SENSOR_COLUMNS[i]} | {share[i]:.2f}% | "
-                     f"{sal[i]:.4f} | {gs[i]:.4f} |\n")
+            fh.write(f"| {rank} | {SENSOR_COLUMNS[i]} | {SENSOR_NAMES.get(SENSOR_COLUMNS[i], '')} | "
+                     f"{share[i]:.2f}% | {sal[i]:.4f} | {gs[i]:.4f} |\n")
         fh.write("\n## Method\n\n")
         fh.write("Integrated Gradients integrates `∂output/∂sensor` along a path "
                  "from a zero baseline to the real window, then sums over the "
@@ -155,9 +191,10 @@ def main():
 
     csv_path = os.path.join(args.out, "sensor_attribution.csv")
     with open(csv_path, "w") as fh:
-        fh.write("sensor,ig_sum,ig_share_pct,saliency,gradshap\n")
+        fh.write("sensor,meaning,ig_sum,ig_share_pct,saliency,gradshap\n")
         for i in range(len(SENSOR_COLUMNS)):
-            fh.write(f"{SENSOR_COLUMNS[i]},{sensor_ig[i]:.6f},{share[i]:.4f},"
+            fh.write(f'{SENSOR_COLUMNS[i]},"{SENSOR_NAMES.get(SENSOR_COLUMNS[i], "")}",'
+                     f"{sensor_ig[i]:.6f},{share[i]:.4f},"
                      f"{sal[i]:.6f},{gs[i]:.6f}\n")
 
     print(f"\nReport written to {md_path}")

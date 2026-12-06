@@ -1,35 +1,35 @@
 # AeroPredict — Sensor Attribution (Captum Integrated Gradients)
 
-- Windows analysed: **64** (of 15631)
+- Windows analysed: **512** (of 15631)
 - Input shape: `(window=50, sensors=21)`
 - Baseline: zero window (all sensors at scaled minimum)
-- IG convergence delta (mean abs): `0.213852`
+- IG convergence delta (mean abs): `0.155649`
 
 ## Top sensors driving RUL
 
-| Rank | Sensor | IG share | Saliency | GradientShap |
-|-----:|--------|---------:|---------:|-------------:|
-| 1 | s11 | 10.85% | 103.8208 | 41.6342 |
-| 2 | s4 | 10.11% | 89.9254 | 38.8161 |
-| 3 | s15 | 9.14% | 82.0664 | 35.0689 |
-| 4 | s12 | 8.17% | 68.1412 | 31.4273 |
-| 5 | s2 | 7.93% | 72.6676 | 30.4429 |
-| 6 | s7 | 7.13% | 60.0819 | 27.4151 |
-| 7 | s17 | 7.12% | 68.1387 | 27.3147 |
-| 8 | s20 | 5.99% | 54.3914 | 23.0349 |
-| 9 | s21 | 5.94% | 52.3691 | 22.8653 |
-| 10 | s3 | 5.85% | 57.0166 | 22.4832 |
-| 11 | s9 | 5.65% | 120.4301 | 21.8552 |
-| 12 | s8 | 5.42% | 74.4129 | 20.7523 |
-| 13 | s13 | 4.91% | 62.6501 | 18.7988 |
-| 14 | s14 | 4.81% | 90.2013 | 18.6253 |
-| 15 | s6 | 0.98% | 5.3616 | 3.7657 |
-| 16 | s18 | 0.00% | 2.4382 | 0.0318 |
-| 17 | s19 | 0.00% | 3.1064 | 0.0395 |
-| 18 | s10 | 0.00% | 3.0255 | 0.0346 |
-| 19 | s16 | 0.00% | 4.9757 | 0.0611 |
-| 20 | s5 | 0.00% | 3.2180 | 0.0370 |
-| 21 | s1 | 0.00% | 2.2232 | 0.0260 |
+| Rank | Sensor | Meaning (Saxena 2008, Table 2) | IG share | Saliency | GradientShap |
+|-----:|--------|--------------------------------|---------:|---------:|-------------:|
+| 1 | s11 | Ps30 — HPC outlet static pressure | 10.34% | 125.2841 | 46.8108 |
+| 2 | s4 | T50 — LPT outlet total temp | 9.75% | 108.6887 | 44.0542 |
+| 3 | s15 | BPR — bypass ratio | 8.88% | 99.1875 | 40.1804 |
+| 4 | s12 | phi — fuel flow / Ps30 | 8.70% | 82.4629 | 39.0757 |
+| 5 | s2 | T24 — LPC outlet total temp | 7.67% | 87.7053 | 34.6289 |
+| 6 | s7 | P30 — HPC outlet total pressure | 7.52% | 72.6513 | 33.8262 |
+| 7 | s17 | htBleed — bleed enthalpy | 7.01% | 82.2609 | 31.6211 |
+| 8 | s20 | W31 — HPT coolant bleed | 6.32% | 65.8807 | 28.4017 |
+| 9 | s21 | W32 — LPT coolant bleed | 6.26% | 63.4443 | 28.1479 |
+| 10 | s9 | Nc — physical core speed | 5.94% | 145.4075 | 26.6447 |
+| 11 | s3 | T30 — HPC outlet total temp | 5.73% | 69.2857 | 25.8350 |
+| 12 | s8 | Nf — physical fan speed | 5.11% | 90.3660 | 23.1487 |
+| 13 | s14 | NRc — corrected core speed | 5.11% | 108.5875 | 22.9205 |
+| 14 | s13 | NRf — corrected fan speed | 4.67% | 76.0120 | 21.1347 |
+| 15 | s6 | P15 — bypass-duct total pressure | 0.99% | 6.3532 | 4.4339 |
+| 16 | s18 | Nf_dmd — demanded fan speed | 0.00% | 3.0194 | 0.0341 |
+| 17 | s19 | PCNfR_dmd — demanded corrected fan speed | 0.00% | 3.7494 | 0.0431 |
+| 18 | s10 | epr — engine pressure ratio (P50/P2) | 0.00% | 3.6688 | 0.0364 |
+| 19 | s16 | farB — burner fuel-air ratio | 0.00% | 5.8408 | 0.0698 |
+| 20 | s5 | P2 — fan inlet pressure | 0.00% | 4.0199 | 0.0428 |
+| 21 | s1 | T2 — fan inlet total temp | 0.00% | 2.6239 | 0.0281 |
 
 ## Method
 
