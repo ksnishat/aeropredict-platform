@@ -8,11 +8,14 @@ Endpoints:
 
 import asyncio
 import io
+import logging
 import os
 import sys
 import time
 import uuid
 from contextlib import asynccontextmanager
+
+logger = logging.getLogger(__name__)
 
 import joblib
 import numpy as np
@@ -139,13 +142,16 @@ def load_model():
     else:
         print(f"No scaler found at {scaler_path}; falling back to baseline predictions")
 
-    # Try MLflow first
-    if MLFLOW_AVAILABLE:
+    # Try MLflow only when an explicit MLflow URI (e.g. runs:/... or models:/...)
+    # is configured. Passing a raw local .pt path to mlflow.pytorch.load_model
+    # always fails with "No such artifact: 'MLmodel'".
+    mlflow_model_uri = os.getenv("MLFLOW_MODEL_URI", "").strip()
+    if MLFLOW_AVAILABLE and mlflow_model_uri:
         try:
             mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://mlflow:5000"))
-            model = mlflow.pytorch.load_model("models/lstm_best.pt")
+            model = mlflow.pytorch.load_model(mlflow_model_uri)
             model_loaded = True
-            print("Model loaded from MLflow")
+            print(f"Model loaded from MLflow ({mlflow_model_uri})")
             return True
         except Exception as e:
             print(f"MLflow model loading failed: {e}")
@@ -478,7 +484,8 @@ async def predict_rul(
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        logger.exception("Prediction failed")
+        raise HTTPException(status_code=500, detail="Internal prediction error") from e
 
 
 @app.get(

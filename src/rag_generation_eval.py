@@ -4,26 +4,22 @@
 deterministic, needs no LLM, and is gated in CI. It says nothing about whether
 the generated report is correct.
 
-This module scores the generated text. Two metrics, both computed by a judge
-model (DeepEval running against a local Ollama model):
+This module scores the generated text using a deterministic token-support
+evaluator (see the note before `_sentences` for why DeepEval was removed after
+testing against a local llama3.2 judge):
 
-* **Faithfulness** — is every claim in the answer supported by the retrieved
-  context? A report that invents a torque figure or a part number is unfaithful
-  even if it reads well.
+* **Faithfulness** — fraction of claim sentences whose content tokens are
+  supported by the retrieved context. A report that invents a torque figure or
+  a part number is flagged even if it reads well.
 
 Answer relevancy is deliberately not reported. DeepEval's implementation
-inverts on short answers and does not discriminate relevance at all with a
-small local judge; see `score_case` for the measurements.
+inverted on short answers and did not discriminate relevance at all with a
+small local judge.
 
-Why DeepEval and not Ragas: Ragas pins `tenacity<9`, which would downgrade the
-9.2.1 already installed and reintroduce the exact incompatibility documented in
-`bug_inventory.md` 8.10. DeepEval accepts `tenacity>=8,<=10` and ships a native
-Ollama model, so it needs no OpenAI key and no network.
-
-Why this is not in CI: it needs a judge model. A CI runner has no Ollama, and a
-metric that silently reports 0.0 when the model is absent is worse than no
-metric. The CI gate stays on retrieval; this runs on demand and records its
-numbers to MLflow.
+Why this is not in CI: it requires generating reports with an Ollama model.
+A CI runner has no Ollama, and a metric that silently reports 0.0 when the
+model is absent is worse than no metric. The CI gate stays on retrieval; this
+runs on demand and records its numbers to MLflow.
 
 Usage:
     python -m src.rag_generation_eval
@@ -44,7 +40,11 @@ from pathlib import Path
 # --------------------------------------------------------------------- config
 
 DEFAULT_MODEL = os.environ.get("JUDGE_MODEL", "llama3.2")
-DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+DEFAULT_OLLAMA_URL = (
+    os.environ.get("OLLAMA_HOST")
+    or os.environ.get("OLLAMA_BASE_URL")
+    or "http://localhost:11434"
+)
 DEFAULT_MIN_FAITHFULNESS = 0.85
 
 # Fraction of a claim's content tokens that must appear in the retrieved
