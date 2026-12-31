@@ -304,6 +304,13 @@ systems are *production-shaped*, not production-grade.
 | Unit tests | **264** (8 integration tests run against the live stack) |
 | CI jobs | **16**: 3.10 + 3.11 matrix (`test`), `security`, `shell`, `yaml`, `docs`, `terraform`, `rag-eval`, `rag-generation-eval`, `streaming`, `readme-counts`, `serve-image`, `helm-deploy`, `ci`, `image`, `audit`, `lockfile` |
 
+## Recent fixes
+
+- **RAG fault-report grounding (`src/rag_inference.py`, `knowledge_base/turbofan_maintenance.txt`):** Excluded Section 8 (ML-model limitations such as `8.1 MEAN COLLAPSE`) from operational `generate_report()` retrieval so small local LLMs cannot mistake training notes for engine faults; kept Section 8 in the index so `rag_eval.py` remains 10/10 (`recall@4 = 1.000`, `MRR = 0.925`, `hit@1 = 0.900`). Tightened `PROMPT_TEMPLATE` to eliminate verbatim KB header echoes and fixed a line-break typo in Section 6 (`Step 3` / `Step 4`).
+- **Regression test (`tests/test_rag_report.py`):** Added `test_generate_report_excludes_section_8_model_limitations` (unit suite now **264** passed + **8** live integration tests).
+- **Lint (`src/api.py`):** Moved `logger = logging.getLogger(__name__)` below module imports and marked intentional `sys.path`-dependent imports with `# noqa: E402`, clearing all 11 `ruff` `E402` errors.
+- **Docs alignment:** Updated `generate_report` → `async_report` in the sequence diagram, aligned CI table to all **16** jobs, updated `MRR`/`hit@1`, clarified `rag_generation_eval.py`'s CI scope, and documented shared platform modules.
+
 ## Roadmap
 
 1. **Run and gate live generation faithfulness.** The deterministic token-support

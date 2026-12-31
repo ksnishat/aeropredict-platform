@@ -15,8 +15,6 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-logger = logging.getLogger(__name__)
-
 import joblib
 import numpy as np
 import pandas as pd
@@ -33,12 +31,14 @@ from pydantic import BaseModel
 
 # Allow `python src/api.py` as well as `uvicorn src.api:app`.
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from auth import auth_enabled, require_api_key
-from data_preprocessing import SENSOR_COLUMNS, preprocess_for_inference
-from ratelimit import ADMIN_LIMIT, DRIFT_LIMIT, PREDICT_LIMIT, READ_LIMIT, limiter
-from ratelimit import install as install_rate_limit
-from uploads import enforce_content_length, read_upload
-from versioning import install as install_versioning
+from auth import auth_enabled, require_api_key  # noqa: E402
+from data_preprocessing import SENSOR_COLUMNS, preprocess_for_inference  # noqa: E402
+from ratelimit import ADMIN_LIMIT, DRIFT_LIMIT, PREDICT_LIMIT, READ_LIMIT, limiter  # noqa: E402
+from ratelimit import install as install_rate_limit  # noqa: E402
+from uploads import enforce_content_length, read_upload  # noqa: E402
+from versioning import install as install_versioning  # noqa: E402
+
+logger = logging.getLogger(__name__)
 
 # Prometheus instrumentation
 try:
