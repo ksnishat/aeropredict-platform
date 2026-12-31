@@ -70,11 +70,11 @@ DEFAULT_RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 SECTION_HEADER_RE = re.compile(r"(?m)^(?=\d+\.\d+ [A-Z])")
 SECTION_TITLE_RE = re.compile(r"(\d+\.\d+ [A-Z][^\n]*)")
 
-PROMPT_TEMPLATE = """You are a senior turbofan propulsion engineer writing a
-maintenance report.
+PROMPT_TEMPLATE = """You are a senior turbofan propulsion engineer writing a concise maintenance report.
 
-Use ONLY the reference material below. If the reference material does not
-support a claim, say so instead of guessing.
+Use ONLY the reference material below. Do NOT copy the reference document header or revision number into your answer.
+Ignore any discussion of ML model training or limitations; report only physical engine conditions.
+If the reference material does not specify a degradation mode supported by the sensor channels, state "Insufficient sensor evidence — confirm with two independent channels."
 
 === REFERENCE MATERIAL ===
 {context}
@@ -82,15 +82,12 @@ support a claim, say so instead of guessing.
 
 SITUATION:
 Engine #101 has a predicted Remaining Useful Life of {rul} cycles.
-The urgency band for this RUL is already determined: {band}.
+Urgency band (already determined — do not change or recompute): {band}.
 
-TASK:
-1. DEGRADATION MODE - name the most likely mode and cite the specific sensor
-   channels from the reference that support it.
-2. ACTION - give the maintenance action the reference prescribes for this band.
-3. UNCERTAINTY - state any limitation that applies.
-
-Do not restate or recompute the urgency band; it is given above.
+Write exactly these 3 numbered lines (no preamble, no extra sections):
+1. DEGRADATION MODE: name the physical mode from Section 3 (or state insufficient sensor evidence) and cite at least two supporting sensor channels.
+2. ACTION: give ONLY the action window matching "{band}" from Section 4.3 and the Section 5 action for the mode (if confirmed).
+3. UNCERTAINTY: state any band-boundary uncertainty or ambiguity, and recommend a borescope inspection if evidence is ambiguous.
 """
 
 # Evaluation prompt. Deliberately a separate template rather than a branch
@@ -388,7 +385,12 @@ class MaintenanceRAG:
 
     # --------------------------------------------------------------- retrieval
 
-    def retrieve(self, query: str, k: int = 4) -> list:
+    def retrieve(
+        self,
+        query: str,
+        k: int = 4,
+        exclude_prefixes: tuple[str, ...] = (),
+    ) -> list:
         """Return the retrieved passages with their similarity scores.
 
         When a reranker is configured, a wider candidate pool is fetched by
@@ -398,6 +400,10 @@ class MaintenanceRAG:
         near-identical sections such as 3.1 HPC efficiency loss from 3.2 HPC
         flow loss.
 
+        ``exclude_prefixes`` filters out non-operational sections (for example
+        ``("8.",)`` so model-limitation notes are never cited as engine faults
+        in maintenance reports) while leaving unfiltered evaluation untouched.
+
         Reranking alone was not enough: with the old fixed-size chunks it made
         retrieval *worse* (10/10 -> 9/10) because the two competing modes were
         inside one chunk and no reranker can split a chunk. It only helps once
@@ -406,15 +412,31 @@ class MaintenanceRAG:
         if self.vector_db is None:
             raise RuntimeError("Vector store not initialised; call ingest_knowledge()")
 
+        def _excluded(doc: Document) -> bool:
+            if not exclude_prefixes:
+                return False
+            section = str((doc.metadata or {}).get("section", ""))
+            content = doc.page_content.lstrip()
+            return any(
+                section.startswith(p)
+                or content.startswith(p)
+                or f"SECTION {p.rstrip('.')}:" in content
+                for p in exclude_prefixes
+            )
+
+        fetch_k = k + (4 if exclude_prefixes else 0)
         if self.reranker is None:
-            results = self.vector_db.similarity_search_with_score(query, k=k)
+            results = self.vector_db.similarity_search_with_score(query, k=fetch_k)
+            filtered = [(doc, score) for doc, score in results if not _excluded(doc)][:k]
             return [
                 {"content": doc.page_content, "score": float(score)}
-                for doc, score in results
+                for doc, score in filtered
             ]
 
-        pool_size = max(k * 3, 10)
+        pool_size = max(fetch_k * 3, 12)
         results = self.vector_db.similarity_search_with_score(query, k=pool_size)
+        if exclude_prefixes:
+            results = [(doc, score) for doc, score in results if not _excluded(doc)]
         if not results:
             return []
 
@@ -444,7 +466,9 @@ class MaintenanceRAG:
             "supporting sensor channels, and the required maintenance action?"
         )
 
-        passages = self.retrieve(query, k=4)
+        # Exclude Section 8 (ML model limitations) so training notes like
+        # "8.1 Mean Collapse" are never misread by small LLMs as engine faults.
+        passages = self.retrieve(query, k=4, exclude_prefixes=("8.",))
         context = "\n\n---\n\n".join(p["content"] for p in passages)
         # Ollama returns 503 while a model is loading and drops connections
         # under concurrent load. Without a retry those arrive as a 500 on a

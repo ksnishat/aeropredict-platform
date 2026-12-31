@@ -177,7 +177,8 @@ sequence.
           Section 3.
   Step 3  Confirm the mode with a second, independent channel from the same
           mode's indicator list. A single-channel deviation is not sufficient
-          evidence.  Step 4  Apply the maintenance action from Section 5 for the confirmed mode.
+          evidence.
+  Step 4  Apply the maintenance action from Section 5 for the confirmed mode.
   Step 5  Record the finding, the confirmed mode, and the action taken in the
           engine log.
 

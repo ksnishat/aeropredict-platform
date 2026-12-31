@@ -248,3 +248,27 @@ class TestOllamaModelResolution:
         assert calls == ["llama3.2"], "MaintenanceRAG did not call resolve_llm_model"
         assert agent.llm_model_name == "spy-model"
         assert agent.model_warning == "spy-warning"
+
+
+def test_generate_report_excludes_section_8_model_limitations():
+    """ML training notes (8.1 Mean Collapse) must never enter fault reports."""
+    from src import rag_inference
+
+    agent = object.__new__(rag_inference.MaintenanceRAG)
+    agent.vector_db = object()
+    agent.chain = object()
+    seen = {}
+
+    def fake_retrieve(query, k=4, exclude_prefixes=()):
+        seen["exclude_prefixes"] = exclude_prefixes
+        return [{"content": "4.3 RUL BANDS: 80 to 125 Watch (Low urgency)", "score": 0.1}]
+
+    agent.retrieve = fake_retrieve
+    orig = rag_inference._invoke_chain
+    rag_inference._invoke_chain = lambda *a, **kw: "1. DEGRADATION MODE: none"
+    try:
+        agent.generate_report(123)
+    finally:
+        rag_inference._invoke_chain = orig
+
+    assert "8." in seen["exclude_prefixes"]

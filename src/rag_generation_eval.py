@@ -16,10 +16,10 @@ Answer relevancy is deliberately not reported. DeepEval's implementation
 inverted on short answers and did not discriminate relevance at all with a
 small local judge.
 
-Why this is not in CI: it requires generating reports with an Ollama model.
-A CI runner has no Ollama, and a metric that silently reports 0.0 when the
-model is absent is worse than no metric. The CI gate stays on retrieval; this
-runs on demand and records its numbers to MLflow.
+CI runs the deterministic unit tests for this evaluator harness (see the
+``rag-generation-eval`` job in ``.github/workflows/ci.yml``), but does *not*
+run live generation scoring because a CI runner has no Ollama model. Run this
+module on demand to score generated prose and record results to MLflow.
 
 Usage:
     python -m src.rag_generation_eval

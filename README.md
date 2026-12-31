@@ -23,7 +23,7 @@ The system is built on the NASA C-MAPSS dataset and orchestrates the entire life
 
 ---
 
-**At a glance** — C-MAPSS FD001 benchmark RMSE **14.87** cycles (100 engines) · all-window MAE **9.77** · 263 unit tests · 16 CI jobs · LSTM + ChromaDB RAG + local LLM
+**At a glance** — C-MAPSS FD001 benchmark RMSE **14.87** cycles (100 engines) · all-window MAE **9.77** · 264 unit tests · 16 CI jobs · LSTM + ChromaDB RAG + local LLM
 
 ### What it does
 
@@ -82,7 +82,7 @@ sequenceDiagram
     C->>A: POST /predict (sensor CSV)
     A->>A: scale + window to (1, 50, 21)
     A->>A: LSTM forward pass
-    alt generate_report=true
+    alt async_report=false (sync report)
         A->>R: retrieve(query, k=4)
         R-->>A: 4 passages + scores
         A->>L: prompt(context, rul, band)
@@ -204,8 +204,8 @@ labelled question set rather than assumed:
 | Metric | Value |
 |---|---|
 | `recall@4` | **1.000** (10 cases) |
-| MRR | 0.900 |
-| `hit@1` | 0.800 |
+| MRR | 0.925 |
+| `hit@1` | 0.900 |
 
 CI gates on `recall@4 >= 0.8`. The full methodology, the two findings it
 produced, and the harness itself are in
@@ -292,6 +292,8 @@ stopped reporting.
 | Upload limits | `Content-Length` rejected before the body is read |
 | Rate limits | Per-endpoint, configurable, 429 on breach |
 
+**Shared platform modules:** `auth.py`, `ratelimit.py`, `uploads.py`, `versioning.py`, and `retry.py` follow the same standardized contract across all four portfolio repositories so each repo runs standalone without an internal package registry.
+
 **Not in place:** RBAC, a secret manager, multi-node HA, a soak test. The
 systems are *production-shaped*, not production-grade.
 
@@ -299,15 +301,15 @@ systems are *production-shaped*, not production-grade.
 
 | | |
 |---|---|
-| Unit tests | **263** (8 integration tests run against the live stack) |
-| CI jobs | **12**: 3.10 + 3.11 matrix, ruff, mypy, Bandit, pip-audit, Trivy SARIF, Terraform validate, Docker build-and-serve, RAG eval, README-count check |
+| Unit tests | **264** (8 integration tests run against the live stack) |
+| CI jobs | **16**: 3.10 + 3.11 matrix (`test`), `security`, `shell`, `yaml`, `docs`, `terraform`, `rag-eval`, `rag-generation-eval`, `streaming`, `readme-counts`, `serve-image`, `helm-deploy`, `ci`, `image`, `audit`, `lockfile` |
 
 ## Roadmap
 
-1. **Measure the generated report, not only retrieval.** Retrieval is scored
-   (`recall@4 = 1.000`); the LLM's prose is not. Add a grounding check that
-   every number in a report appears in the retrieved context, then an
-   LLM-as-judge faithfulness score once a judge model runs in CI.
+1. **Run and gate live generation faithfulness.** The deterministic token-support
+   harness (`src/rag_generation_eval.py`) and its CI unit tests
+   (`rag-generation-eval`) exist; next step is running it against a stronger
+   pulled model (e.g., `llama3.2` 3B+) and logging scores to MLflow on release.
 2. **Serve from the lock file.** `Dockerfile.serve` still installs
    `requirements-serve.txt`, a second source of truth beside `uv.lock`. Generate
    it from the lock so the image and the tested environment cannot diverge.
